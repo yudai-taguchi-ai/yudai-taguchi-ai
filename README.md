@@ -9,8 +9,8 @@
 Second-year Information Engineering student at Osaka Metropolitan University. I build a campus AI chat at Affectify and run OIF, a student AI group.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=ts,nextjs,react,mongodb,go,firebase,python,pytorch,kotlin,gcp,supabase,vercel,git&theme=dark&perline=13">
-  <img alt="使っている技術: TypeScript, Next.js, React, MongoDB, Go, Firebase, Python, PyTorch, Kotlin, Google Cloud, Supabase, Vercel, Git" src="https://skillicons.dev/icons?i=ts,nextjs,react,mongodb,go,firebase,python,pytorch,kotlin,gcp,supabase,vercel,git&theme=light&perline=13">
+  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=ts,nextjs,react,mongodb,firebase,python,pytorch,kotlin,gcp,supabase,vercel,git&theme=dark&perline=12">
+  <img alt="使っている技術: TypeScript, Next.js, React, MongoDB, Firebase, Python, PyTorch, Kotlin, Google Cloud, Supabase, Vercel, Git" src="https://skillicons.dev/icons?i=ts,nextjs,react,mongodb,firebase,python,pytorch,kotlin,gcp,supabase,vercel,git&theme=light&perline=12">
 </picture>
 
 ### いまやっていること
