@@ -1,7 +1,8 @@
 """プロフィールのヘッダー（動く SVG）を、明るい表示用と暗い表示用の2枚つくる。
 
 使い方: python scripts/header_svg.py <フォントのフォルダ>
-フォントのフォルダには Murecho.ttf（可変）、ZenBold.ttf、ZenReg.ttf を置く（どれも OFL）。
+フォントのフォルダには Murecho.ttf（可変）と ZenReg.ttf を置く（どちらも OFL）。
+絵は assets/drawing.jpg（自分で描いた海の絵）を使う。
 """
 
 import base64
@@ -16,32 +17,24 @@ from fontTools.varLib.instancer import instantiateVariableFont
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = Path(sys.argv[1])
 
-W, H, PAD = 1200, 404, 48
+W, H, PAD = 1200, 404, 8
+BAND = 210
 NAME = "田口 雄大"
 ROMAN = "Yudai Taguchi"
-SIDE = ["大阪公立大学 工学部 情報工学科 2年", "2025年4月から2026年12月までの記録"]
+SIDE = ["大阪公立大学 工学部 情報工学科 2年", "上の絵は自分で描いた海です"]
 PHRASES = [
     "Affectify で、大学の生成 AI チャットを開発しています",
     "AI の学生団体 OIF の代表をしています",
+    "Kaggle の ARC Prize 2026 で、チームで銀メダルを取りました",
     "Noema に、AI と開発の記事を33本書きました",
 ]
-MONTHS = 21  # 2025-04 〜 2026-12
-TICKS = [(0, "2025.04"), (3, "07"), (6, "10"), (9, "2026.01"), (12, "04"), (15, "07"), (18, "10")]
-LANES = [
-    ("仕事", "work", [(12, 20)]),
-    ("団体", "club", [(8, 20)]),
-    ("つくったもの", "make", [(4, 7), (9, 9), (16, 16), (18, 19)]),
-    ("勉強と執筆", "learn", [(0, 0), (10, 10), (17, 20)]),
-]
 THEMES = {
-    "light": dict(paper="#f5f7fa", ink="#15181e", muted="#5f6570", rule="#cfd4dc",
-                  work="#c4471f", club="#2448a6", make="#0b7f55", learn="#b88a12"),
-    "dark": dict(paper="#0d1117", ink="#eef1f5", muted="#9aa2ad", rule="#2b313a",
-                 work="#e8754f", club="#6f95ec", make="#3fb68b", learn="#e1b64a"),
+    "light": dict(ink="#1f2328", muted="#59636e", caret="#2448a6"),
+    "dark": dict(ink="#f0f3f6", muted="#9198a1", caret="#6f95ec"),
 }
-
 TYPE_SIZE = 22
-CYCLE = 12.0  # 3つの文で12秒
+PER = 4.5
+CYCLE = PER * len(PHRASES)
 
 
 def subset(path: Path, text: str, wght: int | None = None) -> tuple[str, TTFont]:
@@ -56,126 +49,99 @@ def subset(path: Path, text: str, wght: int | None = None) -> tuple[str, TTFont]
     sub.subset(font)
     buf = io.BytesIO()
     font.save(buf)
-    measure = TTFont(io.BytesIO(buf.getvalue()))
-    return base64.b64encode(buf.getvalue()).decode(), measure
+    return base64.b64encode(buf.getvalue()).decode(), TTFont(io.BytesIO(buf.getvalue()))
 
 
 def width(font: TTFont, text: str, size: float) -> float:
-    cmap = font.getBestCmap()
-    hmtx = font["hmtx"]
-    upm = font["head"].unitsPerEm
+    cmap, hmtx, upm = font.getBestCmap(), font["hmtx"], font["head"].unitsPerEm
     return sum(hmtx[cmap[ord(c)]][0] for c in text if ord(c) in cmap) * size / upm
 
 
-def build(theme: str) -> str:
-    c = THEMES[theme]
-    reg_text = ROMAN + "".join(SIDE) + "".join(PHRASES) + "".join(t for _, t in TICKS)
-    disp_b64, _ = subset(FONTS / "Murecho.ttf", NAME, wght=800)
-    bold_b64, _ = subset(FONTS / "ZenBold.ttf", "".join(name for name, _, _ in LANES))
-    reg_b64, reg = subset(FONTS / "ZenReg.ttf", reg_text)
-
-    x0, x1 = PAD + 112, W - PAD
-    col = (x1 - x0) / MONTHS
-    chart_top = 226
-    lane_h = 36
-
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" '
-           f'aria-label="田口雄大。2025年4月から2026年12月までの、仕事・団体・つくったもの・勉強と執筆の年表">']
-    css = f"""
-@font-face{{font-family:D;src:url(data:font/woff;base64,{disp_b64}) format("woff")}}
-@font-face{{font-family:B;src:url(data:font/woff;base64,{bold_b64}) format("woff")}}
-@font-face{{font-family:R;src:url(data:font/woff;base64,{reg_b64}) format("woff")}}
-.name{{font:800 64px D;fill:{c['ink']};letter-spacing:.01em}}
-.roman{{font:18px R;fill:{c['muted']}}}
-.side{{font:16px R;fill:{c['muted']}}}
-.tick{{font:12px R;fill:{c['muted']}}}
-.lane{{font:14px B;fill:{c['ink']}}}
-.type{{font:{TYPE_SIZE}px R;fill:{c['ink']}}}
-.bar{{transform-box:fill-box;transform-origin:left center;animation:grow 1.2s cubic-bezier(.16,1,.3,1) both}}
-@keyframes grow{{from{{transform:scaleX(0)}}to{{transform:scaleX(1)}}}}
-.caret{{animation:blink 1s steps(1) infinite}}
-@keyframes blink{{50%{{opacity:0}}}}
-"""
-    phrase_css = []
-    per = CYCLE / len(PHRASES)
+def typing_css(reg: TTFont) -> str:
+    css = []
     for i, p in enumerate(PHRASES):
-        n = len(p)
         w = width(reg, p, TYPE_SIZE)
-        a, b = i * per / CYCLE * 100, (i + 1) * per / CYCLE * 100
+        a, b = i * PER / CYCLE * 100, (i + 1) * PER / CYCLE * 100
         typed = a + (b - a) * 0.45
-        hold = a + (b - a) * 0.92
-        phrase_css.append(
-            f"@keyframes s{i}{{0%,{a:.2f}%{{transform:scaleX(0)}}{typed:.2f}%,{hold:.2f}%{{transform:scaleX(1)}}"
-            f"{b:.2f}%,100%{{transform:scaleX(0)}}}}"
-            f".s{i}{{transform-box:fill-box;transform-origin:left center;"
-            f"animation:s{i} {CYCLE}s steps(1,end) infinite}}"
-            f"@keyframes c{i}{{0%,{a:.2f}%{{transform:translateX(0)}}{typed:.2f}%,{hold:.2f}%{{transform:translateX({w:.1f}px)}}"
-            f"{b:.2f}%,100%{{transform:translateX(0)}}}}"
-            f"@keyframes v{i}{{0%,{a:.2f}%{{opacity:0}}{a + 0.01:.2f}%,{b - 0.01:.2f}%{{opacity:1}}{b:.2f}%,100%{{opacity:0}}}}"
-            f".g{i}{{animation:v{i} {CYCLE}s linear infinite}}"
-        )
-        # 文字単位に区切ったコマ送りにする
-        steps = []
-        for k in range(1, n + 1):
-            pct = a + (typed - a) * k / n
-            steps.append((pct, width(reg, p[:k], TYPE_SIZE) / w if w else 1))
-        frames = "".join(f"{pct:.2f}%{{transform:scaleX({s:.4f})}}" for pct, s in steps)
-        cframes = "".join(f"{pct:.2f}%{{transform:translateX({s * w:.1f}px)}}" for pct, s in steps)
-        phrase_css[-1] = (
-            f"@keyframes s{i}{{0%,{a:.2f}%{{transform:scaleX(0)}}{frames}{hold:.2f}%{{transform:scaleX(1)}}{b:.2f}%,100%{{transform:scaleX(0)}}}}"
+        hold = a + (b - a) * 0.93
+        steps = [(a + (typed - a) * k / len(p), width(reg, p[:k], TYPE_SIZE)) for k in range(1, len(p) + 1)]
+        clip = "".join(f"{pct:.2f}%{{transform:scaleX({x / w:.4f})}}" for pct, x in steps)
+        move = "".join(f"{pct:.2f}%{{transform:translateX({x:.1f}px)}}" for pct, x in steps)
+        css.append(
+            f"@keyframes s{i}{{0%,{a:.2f}%{{transform:scaleX(0)}}{clip}{hold:.2f}%{{transform:scaleX(1)}}{b:.2f}%,100%{{transform:scaleX(0)}}}}"
             f".s{i}{{transform-box:fill-box;transform-origin:left center;animation:s{i} {CYCLE}s steps(1,end) infinite}}"
-            f"@keyframes c{i}{{0%,{a:.2f}%{{transform:translateX(0)}}{cframes}{hold:.2f}%{{transform:translateX({w:.1f}px)}}{b:.2f}%,100%{{transform:translateX(0)}}}}"
+            f"@keyframes c{i}{{0%,{a:.2f}%{{transform:translateX(0)}}{move}{hold:.2f}%{{transform:translateX({w:.1f}px)}}{b:.2f}%,100%{{transform:translateX(0)}}}}"
             f".k{i}{{animation:c{i} {CYCLE}s steps(1,end) infinite}}"
             f"@keyframes v{i}{{0%,{a:.2f}%{{opacity:0}}{a + 0.01:.2f}%,{b - 0.01:.2f}%{{opacity:1}}{b:.2f}%,100%{{opacity:0}}}}"
             f".g{i}{{opacity:0;animation:v{i} {CYCLE}s steps(1,end) infinite}}"
         )
-    css += "".join(phrase_css)
-    css += ("@media (prefers-reduced-motion:reduce){.bar,.caret{animation:none}"
-            + "".join(f".s{i},.k{i}{{animation:none}}" for i in range(len(PHRASES)))
-            + ".g0{animation:none;opacity:1}" + "".join(f".g{i}{{animation:none}}" for i in range(1, len(PHRASES)))
-            + "}")
-    out.append(f"<style>{css}</style>")
-    out.append(f'<rect width="{W}" height="{H}" fill="{c["paper"]}"/>')
+    reduce = (".caret{animation:none}" + "".join(f".s{i},.k{i},.g{i}{{animation:none}}" for i in range(len(PHRASES)))
+              + ".g0{opacity:1}")
+    return "".join(css) + f"@media (prefers-reduced-motion:reduce){{{reduce}}}"
 
-    out.append(f'<text class="name" x="{PAD}" y="104">{NAME}</text>')
-    out.append(f'<text class="roman" x="{PAD}" y="136">{ROMAN}</text>')
-    for i, s in enumerate(SIDE):
-        out.append(f'<text class="side" x="{W - PAD}" y="{100 + i * 28}" text-anchor="end">{s}</text>')
 
-    ty = 188
-    out.append("<defs>")
+def build(theme: str, drawing_b64: str) -> str:
+    c = THEMES[theme]
+    disp_b64, _ = subset(FONTS / "Murecho.ttf", NAME, wght=800)
+    reg_b64, reg = subset(FONTS / "ZenReg.ttf", ROMAN + "".join(SIDE) + "".join(PHRASES))
+
+    css = (
+        f'@font-face{{font-family:D;src:url(data:font/woff;base64,{disp_b64}) format("woff")}}'
+        f'@font-face{{font-family:R;src:url(data:font/woff;base64,{reg_b64}) format("woff")}}'
+        f".name{{font:800 60px D;fill:{c['ink']};letter-spacing:.01em}}"
+        f".roman{{font:18px R;fill:{c['muted']}}}"
+        f".side{{font:15px R;fill:{c['muted']}}}"
+        f".type{{font:{TYPE_SIZE}px R;fill:{c['ink']}}}"
+        ".band{animation:rise 1.4s cubic-bezier(.16,1,.3,1) both}"
+        "@keyframes rise{from{opacity:0}to{opacity:1}}"
+        ".caret{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}"
+        + typing_css(reg)
+        + "@media (prefers-reduced-motion:reduce){.band{animation:none}}"
+    )
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{W}" height="{H}" '
+        f'viewBox="0 0 {W} {H}" role="img" aria-label="田口雄大。自分で描いた海の絵と、いまやっていること">',
+        f"<style>{css}</style>",
+        f'<defs><clipPath id="band"><rect x="{PAD}" y="0" width="{W - PAD * 2}" height="{BAND}" rx="6"/></clipPath>',
+    ]
+    ty = 372
     for i, p in enumerate(PHRASES):
         w = width(reg, p, TYPE_SIZE)
         out.append(f'<clipPath id="cp{i}"><rect class="s{i}" x="{PAD}" y="{ty - 26}" width="{w + 2:.1f}" height="34"/></clipPath>')
     out.append("</defs>")
+    out.append(
+        f'<image class="band" x="{PAD}" y="0" width="{W - PAD * 2}" height="{BAND}" preserveAspectRatio="xMidYMid slice" '
+        f'clip-path="url(#band)" href="data:image/jpeg;base64,{drawing_b64}"/>'
+    )
+    out.append(f'<text class="name" x="{PAD}" y="{BAND + 78}">{NAME}</text>')
+    out.append(f'<text class="roman" x="{PAD}" y="{BAND + 110}">{ROMAN}</text>')
+    for i, s in enumerate(SIDE):
+        out.append(f'<text class="side" x="{W - PAD}" y="{BAND + 50 + i * 26}" text-anchor="end">{s}</text>')
     for i, p in enumerate(PHRASES):
-        out.append(f'<g class="g{i}"><text class="type" x="{PAD}" y="{ty}" clip-path="url(#cp{i})">{p}</text>'
-                   f'<rect class="caret k{i}" x="{PAD + 2}" y="{ty - 21}" width="2" height="26" fill="{c["club"]}"/></g>')
-
-    out.append(f'<line x1="{PAD}" x2="{W - PAD}" y1="{chart_top}" y2="{chart_top}" stroke="{c["ink"]}" stroke-width="1"/>')
-    for m, label in TICKS:
-        x = x0 + m * col
-        out.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{chart_top + 8}" y2="{chart_top + 24}" stroke="{c["rule"]}"/>')
-        out.append(f'<text class="tick" x="{x + 5:.1f}" y="{chart_top + 21}">{label}</text>')
-    y = chart_top + 32
-    out.append(f'<line x1="{PAD}" x2="{W - PAD}" y1="{y}" y2="{y}" stroke="{c["rule"]}"/>')
-    delay = 0.0
-    for name, key, bars in LANES:
-        mid = y + lane_h / 2
-        out.append(f'<rect x="{PAD}" y="{mid - 5}" width="10" height="10" fill="{c[key]}"/>')
-        out.append(f'<text class="lane" x="{PAD + 18}" y="{mid + 5}">{name}</text>')
-        for a, b in bars:
-            out.append(f'<rect class="bar" style="animation-delay:{delay:.2f}s" x="{x0 + a * col:.1f}" y="{mid - 4}" '
-                       f'width="{(b - a + 1) * col:.1f}" height="8" fill="{c[key]}"/>')
-            delay += 0.12
-        y += lane_h
-        out.append(f'<line x1="{PAD}" x2="{W - PAD}" y1="{y}" y2="{y}" stroke="{c["rule"]}"/>')
+        out.append(
+            f'<g class="g{i}"><text class="type" x="{PAD}" y="{ty}" clip-path="url(#cp{i})">{p}</text>'
+            f'<rect class="caret k{i}" x="{PAD + 2}" y="{ty - 21}" width="2" height="26" fill="{c["caret"]}"/></g>'
+        )
     out.append("</svg>")
     return "\n".join(out)
 
 
+def drawing() -> str:
+    from PIL import Image
+
+    im = Image.open(ROOT / "assets" / "drawing.jpg").convert("RGB")
+    w, h = im.size
+    band_h = round(w * BAND / (W - PAD * 2))
+    top = round(h * 0.36) - band_h // 2
+    im = im.crop((0, max(top, 0), w, max(top, 0) + band_h))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=80, optimize=True, progressive=True)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
 if __name__ == "__main__":
+    band = drawing()
     for theme in THEMES:
         path = ROOT / "assets" / f"header-{theme}.svg"
-        path.write_text(build(theme), encoding="utf-8")
+        path.write_text(build(theme, band), encoding="utf-8")
         print(path.name, round(path.stat().st_size / 1024), "KB")
