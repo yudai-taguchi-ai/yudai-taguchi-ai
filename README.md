@@ -1,12 +1,17 @@
 <a href="https://taguchi-lp.vercel.app">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-    <img alt="田口雄大。2025年4月から2026年12月までの、仕事・団体・つくったもの・勉強と執筆の4つの活動を並べた年表" src="assets/header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
+    <img alt="田口雄大。2025年4月から2026年12月までの、仕事・団体・つくったもの・勉強と執筆の4つの活動を並べた年表" src="assets/header-light.svg">
   </picture>
 </a>
 
 大阪公立大学 工学部 情報工学科の2年生です。開発の仕事、学生団体の運営、ものづくり、勉強と執筆を並行して続けています。
 Second-year Information Engineering student at Osaka Metropolitan University. I build a campus AI chat at Affectify and run OIF, a student AI group.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=ts,nextjs,react,mongodb,go,firebase,python,pytorch,kotlin,gcp,supabase,vercel,git&theme=dark&perline=13">
+  <img alt="使っている技術: TypeScript, Next.js, React, MongoDB, Go, Firebase, Python, PyTorch, Kotlin, Google Cloud, Supabase, Vercel, Git" src="https://skillicons.dev/icons?i=ts,nextjs,react,mongodb,go,firebase,python,pytorch,kotlin,gcp,supabase,vercel,git&theme=light&perline=13">
+</picture>
 
 ### いまやっていること
 
@@ -47,3 +52,10 @@ Second-year Information Engineering student at Osaka Metropolitan University. I 
 - E資格（2026年2月）。東京大学 松尾・岩澤研究室の Deep Learning 基礎講座、大規模言語モデル講座を修了
 
 [taguchi-lp.vercel.app](https://taguchi-lp.vercel.app)　[ydi102143@gmail.com](mailto:ydi102143@gmail.com)
+
+### 草
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yudai-taguchi-ai/yudai-taguchi-ai/output/snake-dark.svg">
+  <img alt="この1年の GitHub への貢献のマス目を、ヘビが順に食べていくアニメーション" src="https://raw.githubusercontent.com/yudai-taguchi-ai/yudai-taguchi-ai/output/snake-light.svg">
+</picture>

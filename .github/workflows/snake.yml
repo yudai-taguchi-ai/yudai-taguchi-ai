@@ -1,0 +1,29 @@
+name: 草のヘビを更新
+
+on:
+  schedule:
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/snake.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  snake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Platane/snk/svg-only@v3.5.0
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake-light.svg?color_snake=#c4471f&color_dots=#e6e9ee,#c9d3ec,#93a8dc,#5576c8,#2448a6
+            dist/snake-dark.svg?color_snake=#e8754f&color_dots=#1c222b,#24355e,#33509a,#4f74cf,#7c9cf0
+      - uses: crazy-max/ghaction-github-pages@v5.0.0
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
